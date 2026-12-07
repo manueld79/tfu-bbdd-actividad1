@@ -1,0 +1,14 @@
+Pager usage is off.
+tablename|indexname|indexdef
+empresa|empresa_pkey|CREATE UNIQUE INDEX empresa_pkey ON public.empresa USING btree (id_empresa)
+empresa|empresa_rotulo_key|CREATE UNIQUE INDEX empresa_rotulo_key ON public.empresa USING btree (rotulo)
+estacion|estacion_pkey|CREATE UNIQUE INDEX estacion_pkey ON public.estacion USING btree (id_estacion)
+municipio|municipio_id_provincia_nombre_key|CREATE UNIQUE INDEX municipio_id_provincia_nombre_key ON public.municipio USING btree (id_provincia, nombre)
+municipio|municipio_pkey|CREATE UNIQUE INDEX municipio_pkey ON public.municipio USING btree (id_municipio)
+precio|precio_id_estacion_id_tipo_carburante_fecha_dato_key|CREATE UNIQUE INDEX precio_id_estacion_id_tipo_carburante_fecha_dato_key ON public.precio USING btree (id_estacion, id_tipo_carburante, fecha_dato)
+precio|precio_pkey|CREATE UNIQUE INDEX precio_pkey ON public.precio USING btree (id_precio)
+provincia|provincia_nombre_key|CREATE UNIQUE INDEX provincia_nombre_key ON public.provincia USING btree (nombre)
+provincia|provincia_pkey|CREATE UNIQUE INDEX provincia_pkey ON public.provincia USING btree (id_provincia)
+tipo_carburante|tipo_carburante_nombre_key|CREATE UNIQUE INDEX tipo_carburante_nombre_key ON public.tipo_carburante USING btree (nombre)
+tipo_carburante|tipo_carburante_pkey|CREATE UNIQUE INDEX tipo_carburante_pkey ON public.tipo_carburante USING btree (id_tipo_carburante)
+(11 rows)

@@ -1,0 +1,77 @@
+Pager usage is off.
+=== Precios actualizados en una fecha | ANTES ===
+                                                                                                            QUERY PLAN                                                                                                             
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1832.62..1832.64 rows=10 width=63) (actual time=9.473..9.476 rows=10 loops=1)
+   Buffers: shared hit=629
+   InitPlan 1 (returns $0)
+     ->  Index Scan using tipo_carburante_nombre_key on tipo_carburante  (cost=0.15..8.17 rows=1 width=4) (actual time=0.023..0.023 rows=1 loops=1)
+           Index Cond: (nombre = 'Gasolina 95 E5'::text)
+           Buffers: shared hit=2
+   ->  Sort  (cost=1824.45..1826.64 rows=877 width=63) (actual time=9.471..9.473 rows=10 loops=1)
+         Sort Key: p.fecha_dato DESC, p.id_estacion
+         Sort Method: top-N heapsort  Memory: 27kB
+         Buffers: shared hit=629
+         ->  Hash Join  (cost=561.52..1805.49 rows=877 width=63) (actual time=4.290..8.667 rows=4959 loops=1)
+               Hash Cond: (p.id_estacion = e.id_estacion)
+               Buffers: shared hit=623
+               ->  Seq Scan on precio p  (cost=0.00..1241.64 rows=887 width=24) (actual time=0.029..3.361 rows=5045 loops=1)
+                     Filter: ((fecha_dato >= '2025-11-11 00:00:00'::timestamp without time zone) AND (fecha_dato < '2025-11-12 00:00:00'::timestamp without time zone) AND (id_tipo_carburante = $0) AND (unidad = 'EUR/l'::text))
+                     Rows Removed by Filter: 38887
+                     Buffers: shared hit=365
+               ->  Hash  (cost=410.61..410.61 rows=12073 width=43) (actual time=4.207..4.208 rows=12073 loops=1)
+                     Buckets: 16384  Batches: 1  Memory Usage: 1037kB
+                     Buffers: shared hit=258
+                     ->  Seq Scan on estacion e  (cost=0.00..410.61 rows=12073 width=43) (actual time=0.002..2.239 rows=12073 loops=1)
+                           Filter: (tipo_estacion = 'terrestre'::text)
+                           Rows Removed by Filter: 136
+                           Buffers: shared hit=258
+ Planning:
+   Buffers: shared hit=247
+ Planning Time: 0.878 ms
+ Execution Time: 9.541 ms
+(28 rows)
+
+BEGIN
+CREATE INDEX
+=== Precios actualizados en una fecha | CON EL ÍNDICE ===
+                                                                                             QUERY PLAN                                                                                             
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=8.87..42.06 rows=10 width=63) (actual time=0.148..0.213 rows=10 loops=1)
+   Buffers: shared hit=302 read=4
+   InitPlan 1 (returns $0)
+     ->  Index Scan using tipo_carburante_nombre_key on tipo_carburante  (cost=0.15..8.17 rows=1 width=4) (actual time=0.007..0.008 rows=1 loops=1)
+           Index Cond: (nombre = 'Gasolina 95 E5'::text)
+           Buffers: shared hit=2
+   ->  Nested Loop  (cost=0.70..2911.29 rows=877 width=63) (actual time=0.147..0.211 rows=10 loops=1)
+         Buffers: shared hit=302 read=4
+         ->  Index Scan using idx_precio_carburante_fecha_eur on precio p  (cost=0.41..1464.76 rows=887 width=24) (actual time=0.030..0.060 rows=96 loops=1)
+               Index Cond: ((id_tipo_carburante = $0) AND (fecha_dato >= '2025-11-11 00:00:00'::timestamp without time zone) AND (fecha_dato < '2025-11-12 00:00:00'::timestamp without time zone))
+               Buffers: shared hit=14 read=4
+         ->  Index Scan using estacion_pkey on estacion e  (cost=0.29..1.63 rows=1 width=43) (actual time=0.001..0.001 rows=0 loops=96)
+               Index Cond: (id_estacion = p.id_estacion)
+               Filter: (tipo_estacion = 'terrestre'::text)
+               Rows Removed by Filter: 1
+               Buffers: shared hit=288
+ Planning:
+   Buffers: shared hit=19 read=1
+ Planning Time: 0.247 ms
+ Execution Time: 0.230 ms
+(20 rows)
+
+ROLLBACK
+=== RESULTADO DE LA CONSULTA ===
+       localidad       |                    direccion                     |     fecha_dato      | importe  | unidad 
+-----------------------+--------------------------------------------------+---------------------+----------+--------
+ BATAN (EL)            | CTRA. C-511 km 74,600                            | 2025-11-11 15:30:00 | 1.448000 | EUR/l
+ CAMPAMENTO            | AVENIDA HUELVA (PI), 9                           | 2025-11-11 15:30:00 | 1.417000 | EUR/l
+ CASTELLON DE LA PLANA | AVDA. DEL PUERTO S/N   GRAO                      | 2025-11-11 15:30:00 | 1.318000 | EUR/l
+ OSEDO                 | CARRETERA CTRA. SADA OLEIROS, KM. 3,65 KM. 3,650 | 2025-11-11 15:30:00 | 1.389000 | EUR/l
+ HUELMA                | CARRETERA CORDOBA ALMERIA KM. 158                | 2025-11-11 15:30:00 | 1.509000 | EUR/l
+ AGUILAS               | CARRETERA DE LORCA KM. 36                        | 2025-11-11 15:30:00 | 1.387000 | EUR/l
+ PUENTE BOTERO         | AUTOVIA LORCA ÁGUILAS KM. 1850                   | 2025-11-11 15:30:00 | 1.369000 | EUR/l
+ MURCIA                | CALLE ALCAINA  EN  ERA ALTA, 22                  | 2025-11-11 15:30:00 | 1.335000 | EUR/l
+ MURCIA                | AVENIDA MARINA ESPAÑOLA, S/N                     | 2025-11-11 15:30:00 | 1.332000 | EUR/l
+ PUERTO LUMBRERAS      | AVENIDA JUAN CARLOS I, 92,94,96                  | 2025-11-11 15:30:00 | 1.367000 | EUR/l
+(10 rows)
+

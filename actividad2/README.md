@@ -25,7 +25,7 @@ La consulta de `pg_indexes` devuelve 11 índices B-tree únicos. Seis vienen de 
 | `tipo_carburante` | `id_tipo_carburante` | `nombre` |
 | `precio` | `id_precio` | `(id_estacion, id_tipo_carburante, fecha_dato)` |
 
-[SQL del inventario](sql/00-indices-iniciales.sql)
+[SQL del inventario](sql/00-indices-iniciales.sql) · [Salida de PostgreSQL con los 11 índices](evidencias/indices-iniciales.txt)
 
 ## 2. Consultas de la Actividad 1
 
@@ -304,6 +304,56 @@ Antes se examinaron los 43.932 precios y se ordenaron los 627 candidatos con `to
 
 [Plan completo](evidencias/actividad2-consulta06-indice-presupuesto.txt) · [SQL de la prueba](sql/06-consulta.sql)
 
+### Consulta 7. Precios actualizados en una fecha
+
+**Índice probado**
+
+`idx_precio_carburante_fecha_eur` en `precio (id_tipo_carburante, fecha_dato DESC, id_estacion) WHERE unidad = 'EUR/l'`
+
+**Por qué probarlo**
+
+El conductor puede ver qué estaciones terrestres han comunicado precios de Gasolina 95 E5 en un día y mostrar primero las más recientes. En el ejemplo se consulta el 11 de noviembre de 2025, que pertenece a la carga histórica. El índice acota primero el carburante y después el intervalo de actualización. El orden descendente permite empezar por los registros más recientes y el identificador de estación desempata.
+
+**Antes · 9,541 ms**
+
+```text
+->  Sort  (cost=1824.45..1826.64 rows=877 width=63) (actual time=9.471..9.473 rows=10 loops=1)
+      Sort Key: p.fecha_dato DESC, p.id_estacion
+      Sort Method: top-N heapsort  Memory: 27kB
+      Buffers: shared hit=629
+…
+->  Seq Scan on precio p  (cost=0.00..1241.64 rows=887 width=24) (actual time=0.029..3.361 rows=5045 loops=1)
+      Filter: ((fecha_dato >= '2025-11-11 00:00:00'::timestamp without time zone) AND (fecha_dato < '2025-11-12 00:00:00'::timestamp without time zone) AND (id_tipo_carburante = $0) AND (unidad = 'EUR/l'::text))
+      Rows Removed by Filter: 38887
+```
+
+**Con el índice creado · 0,230 ms**
+
+```text
+->  Nested Loop  (cost=0.70..2911.29 rows=877 width=63) (actual time=0.147..0.211 rows=10 loops=1)
+      Buffers: shared hit=302 read=4
+      ->  Index Scan using idx_precio_carburante_fecha_eur on precio p  (cost=0.41..1464.76 rows=887 width=24) (actual time=0.030..0.060 rows=96 loops=1)
+            Index Cond: ((id_tipo_carburante = $0) AND (fecha_dato >= '2025-11-11 00:00:00'::timestamp without time zone) AND (fecha_dato < '2025-11-12 00:00:00'::timestamp without time zone))
+            Buffers: shared hit=14 read=4
+      ->  Index Scan using estacion_pkey on estacion e  (cost=0.29..1.63 rows=1 width=43) (actual time=0.001..0.001 rows=0 loops=96)
+            Index Cond: (id_estacion = p.id_estacion)
+            Filter: (tipo_estacion = 'terrestre'::text)
+```
+
+**Índice utilizado**
+
+En una comprobación adicional con la misma base, PostgreSQL usó el índice y el nodo Sort desapareció. El plan recorrió 96 entradas de precio antes de completar las diez filas de estaciones terrestres. El orden y los valores de esas diez filas coincidieron antes y después. Se midió una pasada por condición y se retiró el índice con ROLLBACK.
+
+[Plan completo](evidencias/actividad2-consulta07-indice-fecha.txt) · [SQL de la prueba](sql/07-consulta.sql)
+
+## Correspondencia con la rúbrica técnica
+
+| Criterio | Evidencia |
+|---|---|
+| 1. Índices creados por defecto (20 %) | Inventario con el nombre y la definición de los 11 índices. El esquema permite identificar las seis claves primarias y las cinco restricciones UNIQUE que los generan. |
+| 2. Consultas del laboratorio (50 %) | Las cinco consultas de la Actividad 1 tienen planes comparados antes y después. Son siete pruebas que incluyen dos índices creados que PostgreSQL dejó sin usar. Cada caso conserva el plan y el SQL. |
+| 3. Índices adicionales para la aplicación (20 %) | Dos índices justificados con consultas concretas. Uno permite buscar por presupuesto y el otro por fecha de actualización. Ambos tienen SQL, resultados y planes comparados. |
+
 ## Capturas originales de iTerm
 
 <details>
@@ -341,7 +391,7 @@ Captura guardada el 6 de diciembre. El plan original tardó 30,671 ms. Cada inte
 
 ## Cómo reproducir las pruebas
 
-Desde la raíz del repositorio, ejecutar `bash demo_videomemoria.sh --pausa 0` para crear una base de demostración, aplicar el esquema y cargar los Excel. Cuando `read -r base` espere la entrada, pegar el nombre que aparece en «Base de demostración» y pulsar Intro. El archivo `00-indices-iniciales.sql` muestra el inventario. Los archivos `01-consulta.sql` a `06-consulta.sql` muestran los planes y el resultado de cada consulta.
+Una vez hecha la [preparación de la Actividad 1](../README.md#preparación), ejecutar desde la raíz del repositorio `bash demo_videomemoria.sh --pausa 0` para crear una base de demostración, aplicar el esquema y cargar los Excel. Cuando `read -r base` espere la entrada, pegar el nombre que aparece en «Base de demostración» y pulsar Intro. El archivo `00-indices-iniciales.sql` muestra el inventario. Los archivos `01-consulta.sql` a `07-consulta.sql` muestran los planes y el resultado de cada consulta.
 
 ```bash
 read -r base
