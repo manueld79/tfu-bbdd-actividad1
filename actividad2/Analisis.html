@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actividad 2 · Índices en bases de datos</title><style>
+:root{color-scheme:dark;--bg:#0e1420;--surface:#151e30;--code:#0e1728;--line:#36465f;--text:#eef3fb;--muted:#bac7d9;--link:#9fc4ff;--used:#9de4c8;--unused:#ffd58b}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--text);background:radial-gradient(ellipse at 15% 0%,#1d2c49 0%,var(--bg) 42%);font:16px/1.58 system-ui,-apple-system,sans-serif}
+main{width:min(1200px,100% - 64px);margin:0 auto;padding:54px 0 64px}
+h1,h2,h3,h4,p{margin:0} h1{font-size:clamp(2rem,4vw,3.55rem);line-height:1.04;letter-spacing:-.043em;font-weight:720;max-width:22ch}
+h2{font-size:clamp(1.4rem,2.4vw,1.9rem);line-height:1.2;letter-spacing:-.02em;margin-bottom:16px}
+h3{font-size:1.19rem;line-height:1.32;font-weight:675}
+p+p{margin-top:13px}
+section{margin-top:44px}
+a{color:var(--link);text-underline-offset:.2em}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+.course{color:var(--link);font-size:.92rem;font-weight:650;margin-bottom:12px}
+nav{display:flex;gap:12px 24px;flex-wrap:wrap;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:.9rem}
+.method p{max-width:93ch;color:var(--muted)}
+.table-scroll{overflow:auto;margin:18px 0}
+table{width:100%;border:1px solid var(--line);border-collapse:collapse;font-size:.94rem}
+th,td{text-align:left;padding:9px 13px;border-bottom:1px solid var(--line)}
+th{background:#22314b}
+tbody tr:nth-child(odd){background:#152137}
+.case{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:16px;box-shadow:0 12px 28px #080f1c66}
+.case>header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.attempt{margin-top:5px;color:var(--muted);font-size:.9rem}
+.status{padding:3px 9px;border-radius:6px;border:1px solid currentColor;font-size:.76rem;white-space:nowrap;line-height:1.55}
+.used{color:var(--used)} .unused{color:var(--unused)}
+.case p.index{margin:17px 0 8px;color:var(--muted)}
+.index code{overflow-wrap:anywhere}
+code{font:0.9em/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+.comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:17px 0}
+.plan{min-width:0;background:var(--code);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.plan-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 11px;background:#23314c;color:var(--text);font-size:.84rem}
+.plan-heading span{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;color:#c5dcff}
+pre{margin:0;padding:13px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86rem}
+pre code{font-size:inherit;color:#e3edf9}
+.finding{border-inline-start:3px solid currentColor;padding-inline-start:12px;margin-top:0}
+.finding code{color:inherit}
+.sources{display:flex;gap:8px 18px;flex-wrap:wrap;color:var(--muted);font-size:.87rem}
+details{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 15px}
+summary{cursor:pointer;font-weight:635}
+figure{margin:12px 0 2px}
+figure img{display:block;width:100%;height:auto;border-radius:6px;margin-bottom:7px}
+figcaption{color:var(--muted);font-size:.91rem}
+.command{margin-top:12px;background:var(--code);border:1px solid var(--line);border-radius:10px}
+@media(max-width:760px){ main{width:calc(100% - 32px);padding-top:32px}.comparison{grid-template-columns:1fr}.case{padding:15px}.case>header{flex-wrap:wrap}th,td{padding:7px 8px} }
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{ :root{color-scheme:light;--text:#152434;--muted:#293a50;--surface:#fff;--line:#bdc6d0;--used:#155640;--unused:#784000;--link:#174f9d;--code:#f1f5fa}body{background:#fff;font-size:11pt}main{width:100%;padding:0}nav{display:none}.case{box-shadow:none;break-inside:avoid}.plan-heading,th,tbody tr:nth-child(odd){background:#e6edf7}.plan-heading span,pre code{color:var(--text)} }
+</style>
+<body><main>
+<header>
+<p class="course">Bases de Datos Avanzadas · PostgreSQL 16</p>
+<h1>Actividad 2. Índices en bases de datos</h1>
+<nav aria-label="Secciones del análisis"><a href="#iniciales">Índices iniciales</a><a href="#consultas">Consultas de laboratorio</a><a href="#aplicacion">Consulta de la aplicación</a><a href="#capturas">Capturas originales</a><a href="#reproducir">Reproducir</a></nav>
+</header>
+<section class="method"><h2>Base de partida y método</h2><p>Partí del esquema y los datos de la Actividad 1. La carga contiene 12.209 estaciones y 43.932 precios. En cada comparación usé la misma consulta en ambos planes, con un único índice candidato creado dentro de una transacción. Al acabar lo retiré con <code>ROLLBACK</code>.</p><p>Miré los nodos del plan, sus filas y repeticiones, los accesos a bloques compartidos y <code>Execution Time</code>. Los tiempos corresponden a una ejecución por condición y pueden variar con la caché. Los extractos conservan las líneas del registro y ajustan la sangría inicial para facilitar la lectura.</p><p class="sources"><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/sql/01_esquema.sql">DDL de partida</a><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/README.md">Datos de la Actividad 1</a></p></section>
+<section id="iniciales"><h2>1. Índices creados al aplicar el esquema</h2><p>La consulta de <code>pg_indexes</code> devuelve 11 índices B-tree únicos. Seis vienen de las claves primarias y cinco de las restricciones <code>UNIQUE</code>. La posición de cada columna importa. El índice de <code>municipio</code> empieza por <code>id_provincia</code>, así que sirve para buscar todos los municipios de Madrid. Las claves foráneas de la tabla que referencia a otra no crean un índice por sí solas.</p><div class="table-scroll"><table><thead><tr><th scope="col">Tabla</th><th scope="col">Clave primaria</th><th scope="col">Restricción <code>UNIQUE</code></th></tr></thead><tbody><tr><td><code>provincia</code></td><td><code>id_provincia</code></td><td><code>nombre</code></td></tr><tr><td><code>municipio</code></td><td><code>id_municipio</code></td><td><code>(id_provincia, nombre)</code></td></tr><tr><td><code>empresa</code></td><td><code>id_empresa</code></td><td><code>rotulo</code></td></tr><tr><td><code>estacion</code></td><td><code>id_estacion</code></td><td>—</td></tr><tr><td><code>tipo_carburante</code></td><td><code>id_tipo_carburante</code></td><td><code>nombre</code></td></tr><tr><td><code>precio</code></td><td><code>id_precio</code></td><td><code>(id_estacion, id_tipo_carburante, fecha_dato)</code></td></tr></tbody></table></div><p class="sources"><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/sql/00-indices-iniciales.sql">SQL del inventario</a></p></section>
+<section id="consultas"><h2>2. Consultas de la Actividad 1</h2><article class="case" id="consulta-1">
+      <header><div><h3>Consulta 1. Empresa con más estaciones terrestres</h3></div><span class="status used">Índice utilizado</span></header>
+      <p class="index"><strong>Índice probado</strong><br><code>idx_estacion_terrestre_empresa</code><br><code>estacion (id_empresa) WHERE tipo_estacion = &#x27;terrestre&#x27;</code></p>
+      <p><strong>Por qué probarlo.</strong> El recuento necesita el identificador de empresa de cada estación terrestre. El índice parcial guarda esos identificadores en una estructura más pequeña que la tabla.</p>
+      <div class="comparison"><div class="plan"><div class="plan-heading"><h4>Antes</h4><span>7,420 ms</span></div><pre><code>-&gt;  Seq Scan on estacion e  (cost=0.00..410.61 rows=12073 width=4) (actual time=0.009..1.384 rows=12073 loops=1)
+      Filter: (tipo_estacion = &#x27;terrestre&#x27;::text)
+      Rows Removed by Filter: 136
+      Buffers: shared hit=258</code></pre></div><div class="plan"><div class="plan-heading"><h4>Con el índice creado</h4><span>6,269 ms</span></div><pre><code>-&gt;  Index Only Scan using idx_estacion_terrestre_empresa on estacion e  (cost=0.29..265.38 rows=12073 width=4) (actual time=0.019..0.945 rows=12073 loops=1)
+      Heap Fetches: 0
+      Buffers: shared hit=1 read=20</code></pre></div></div>
+      <p class="finding used"><strong>Resultado.</strong> Ambos planes agruparon 12.073 estaciones en 4.106 empresas. El índice se usó con <code>Heap Fetches: 0</code> y la rama de estaciones pasó de 258 a 21 accesos a bloques. El resultado fue REPSOL, con 2.733 estaciones.</p>
+      <p class="sources"><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/evidencias/actividad2-consulta01-indice-empresa.txt">Plan completo</a><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/sql/01-consulta.sql">SQL de la prueba</a></p>
+      </article><article class="case" id="consulta-2">
+      <header><div><h3>Consulta 2. Empresa con más estaciones marítimas</h3></div><span class="status used">Índice utilizado</span></header>
+      <p class="index"><strong>Índice probado</strong><br><code>idx_estacion_maritima_empresa</code><br><code>estacion (id_empresa) WHERE tipo_estacion = &#x27;maritima&#x27;</code></p>
+      <p><strong>Por qué probarlo.</strong> Solo 136 de las 12.209 estaciones son marítimas. El índice reúne los identificadores de empresa de ese grupo y permite leerlos directamente para el recuento.</p>
+      <div class="comparison"><div class="plan"><div class="plan-heading"><h4>Antes</h4><span>1,929 ms</span></div><pre><code>-&gt;  Seq Scan on estacion e  (cost=0.00..410.61 rows=136 width=4) (actual time=0.824..0.842 rows=136 loops=1)
+      Filter: (tipo_estacion = &#x27;maritima&#x27;::text)
+      Rows Removed by Filter: 12073
+      Buffers: shared hit=258</code></pre></div><div class="plan"><div class="plan-heading"><h4>Con el índice creado</h4><span>0,960 ms</span></div><pre><code>-&gt;  Index Only Scan using idx_estacion_maritima_empresa on estacion e  (cost=0.14..10.18 rows=136 width=4) (actual time=0.019..0.028 rows=136 loops=1)
+      Heap Fetches: 0
+      Buffers: shared hit=1 read=1</code></pre></div></div>
+      <p class="finding used"><strong>Resultado.</strong> La rama de estaciones pasó de 258 a 2 accesos a bloques y registró <code>Heap Fetches: 0</code>. El cruce dejó 132 estaciones con empresa, porque cuatro carecen de rótulo. El plan cambió a <code>HashAggregate</code> y conservó el resultado de REPSOL con 69 estaciones.</p>
+      <p class="sources"><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/evidencias/actividad2-consulta02-indice-empresa.txt">Plan completo</a><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/sql/02-consulta.sql">SQL de la prueba</a></p>
+      </article><article class="case" id="consulta-3">
+      <header><div><h3>Consulta 3. Gasolina 95 E5 más barata de Madrid</h3></div><span class="status used">Índice utilizado</span></header>
+      <p class="index"><strong>Índice probado</strong><br><code>idx_estacion_municipio</code><br><code>estacion (id_municipio)</code></p>
+      <p><strong>Por qué probarlo.</strong> El filtro terrestre conserva casi toda la tabla. Buscar por identificador de municipio permite partir del grupo mucho más pequeño que pertenece a Madrid.</p>
+      <div class="comparison"><div class="plan"><div class="plan-heading"><h4>Antes</h4><span>6,135 ms</span></div><pre><code>-&gt;  Hash Join  (cost=31.75..489.96 rows=232 width=84) (actual time=1.357..2.632 rows=889 loops=1)
+      Hash Cond: (e.id_municipio = m.id_municipio)
+      Buffers: shared hit=264
+      -&gt;  Seq Scan on estacion e  (cost=0.00..410.61 rows=12073 width=75) (actual time=0.003..1.700 rows=12073 loops=1)
+            Filter: (tipo_estacion = &#x27;terrestre&#x27;::text)</code></pre></div><div class="plan"><div class="plan-heading"><h4>Con el índice creado</h4><span>3,587 ms</span></div><pre><code>-&gt;  Index Scan using idx_estacion_municipio on estacion e  (cost=0.29..0.69 rows=4 width=75) (actual time=0.001..0.002 rows=8 loops=112)
+      Index Cond: (id_municipio = m.id_municipio)
+      Filter: (tipo_estacion = &#x27;terrestre&#x27;::text)</code></pre></div></div>
+      <p class="finding used"><strong>Resultado.</strong> El <code>Hash Join</code> con recorrido de estaciones dio paso a un <code>Nested Loop</code> con búsquedas por municipio. <code>loops=112</code> indica una búsqueda por municipio de Madrid. Ambos cruces entregaron 889 estaciones. El resultado fue PLENERGY, en Meco, a 1,309 €/l.</p>
+      <p class="sources"><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/evidencias/actividad2-consulta03-comparacion.txt">Plan completo</a><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/sql/03-consulta.sql">SQL de la prueba</a></p>
+      </article><article class="case" id="consulta-4a">
+      <header><div><h3>Consulta 4. Gasóleo A cerca de Albacete</h3><p class='attempt'>Prueba A · Índice de latitud</p></div><span class="status unused">Índice creado y no utilizado</span></header>
+      <p class="index"><strong>Índice probado</strong><br><code>idx_estacion_latitud</code><br><code>estacion (latitud)</code></p>
+      <p><strong>Por qué probarlo.</strong> Añadí la misma franja de latitud de 38,90 a 39,09 a las dos ejecuciones. La franja cubre el círculo de 10 km y Haversine conserva la comprobación de la distancia.</p>
+      <div class="comparison"><div class="plan"><div class="plan-heading"><h4>Antes</h4><span>25,106 ms</span></div><pre><code>-&gt;  Index Scan using estacion_pkey on estacion e  (cost=0.29..0.40 rows=1 width=75) (actual time=0.001..0.001 rows=0 loops=11780)
+      Index Cond: (id_estacion = p.id_estacion)</code></pre></div><div class="plan"><div class="plan-heading"><h4>Con el índice creado</h4><span>24,678 ms</span></div><pre><code>-&gt;  Index Scan using estacion_pkey on estacion e  (cost=0.29..0.40 rows=1 width=75) (actual time=0.001..0.001 rows=0 loops=11780)
+      Index Cond: (id_estacion = p.id_estacion)</code></pre></div></div>
+      <p class="finding unused"><strong>Resultado.</strong> El índice se creó y el plan siguió usando <code>estacion_pkey</code> para las 11.780 búsquedas por identificador. La franja quedó en <code>Filter</code>, después de localizar la estación. El cruce de precios estimaba 34 filas y produjo 11.780. Esa estimación ayuda a entender por qué el plan consideró barato buscar cada estación por su ID. La diferencia de 0,428 ms no se atribuye al índice de latitud.</p>
+      <p class="sources"><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/evidencias/actividad2-consulta04-comparacion.txt">Plan completo</a><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/sql/04-consulta.sql">SQL de la prueba</a></p>
+      </article><article class="case" id="consulta-4b">
+      <header><div><h3>Consulta 4. Gasóleo A cerca de Albacete</h3><p class='attempt'>Prueba B · Índice de carburante</p></div><span class="status used">Índice utilizado</span></header>
+      <p class="index"><strong>Índice probado</strong><br><code>idx_precio_carburante_eur</code><br><code>precio (id_tipo_carburante) INCLUDE (id_estacion, importe) WHERE unidad = &#x27;EUR/l&#x27;</code></p>
+      <p><strong>Por qué probarlo.</strong> Volví a la consulta original. El plan empezaba recorriendo los precios y buscaba después el carburante. Un índice con el carburante en primera posición permite localizar antes ese conjunto.</p>
+      <div class="comparison"><div class="plan"><div class="plan-heading"><h4>Antes</h4><span>28,919 ms</span></div><pre><code>-&gt;  Seq Scan on precio p  (cost=0.00..912.15 rows=43605 width=20) (actual time=0.008..4.884 rows=43604 loops=1)
+      Filter: (unidad = &#x27;EUR/l&#x27;::text)
+      Rows Removed by Filter: 328
+      Buffers: shared hit=363</code></pre></div><div class="plan"><div class="plan-heading"><h4>Con el índice creado</h4><span>22,973 ms</span></div><pre><code>-&gt;  Bitmap Heap Scan on precio p  (cost=47.65..440.38 rows=1982 width=20) (actual time=0.589..2.115 rows=11780 loops=1)
+      Recheck Cond: ((c.id_tipo_carburante = id_tipo_carburante) AND (unidad = &#x27;EUR/l&#x27;::text))
+      Heap Blocks: exact=363
+      Buffers: shared hit=363 read=47
+      -&gt;  Bitmap Index Scan on idx_precio_carburante_eur  (cost=0.00..47.16 rows=1982 width=0) (actual time=0.547..0.547 rows=11780 loops=1)
+            Index Cond: (id_tipo_carburante = c.id_tipo_carburante)
+            Buffers: shared read=47</code></pre></div></div>
+      <p class="finding used"><strong>Resultado.</strong> El <code>Bitmap Index Scan</code> localizó los 11.780 precios de Gasóleo A y el <code>Bitmap Heap Scan</code> recuperó sus filas. Continuaron las 11.780 búsquedas de estación para comprobar la distancia. El resultado fue A&amp;A, a 1,288 €/l y 2,711 km del punto de referencia.</p>
+      <p class="sources"><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/evidencias/actividad2-consulta04-indice-carburante.txt">Plan completo</a><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/sql/04-consulta.sql">SQL de la prueba</a></p>
+      </article><article class="case" id="consulta-5a">
+      <header><div><h3>Consulta 5. Gasolina 95 E5 más cara en estaciones marítimas</h3><p class='attempt'>Prueba A · Índice por tipo</p></div><span class="status unused">Índice creado y no utilizado</span></header>
+      <p class="index"><strong>Índice probado</strong><br><code>idx_estacion_tipo</code><br><code>estacion (tipo_estacion)</code></p>
+      <p><strong>Por qué probarlo.</strong> Las estaciones marítimas son alrededor del 1,1 % del total. Pensé que PostgreSQL podía empezar por ese grupo mediante el índice.</p>
+      <div class="comparison"><div class="plan"><div class="plan-heading"><h4>Antes</h4><span>19,138 ms</span></div><pre><code>-&gt;  Index Scan using estacion_pkey on estacion e  (cost=0.29..0.33 rows=1 width=39) (actual time=0.001..0.001 rows=0 loops=11032)
+      Index Cond: (id_estacion = p.id_estacion)
+      Filter: (tipo_estacion = &#x27;maritima&#x27;::text)</code></pre></div><div class="plan"><div class="plan-heading"><h4>Con el índice creado</h4><span>18,240 ms</span></div><pre><code>-&gt;  Index Scan using estacion_pkey on estacion e  (cost=0.29..0.33 rows=1 width=39) (actual time=0.001..0.001 rows=0 loops=11032)
+      Index Cond: (id_estacion = p.id_estacion)
+      Filter: (tipo_estacion = &#x27;maritima&#x27;::text)</code></pre></div></div>
+      <p class="finding unused"><strong>Resultado.</strong> El índice se creó y el plan mantuvo las 11.032 búsquedas por <code>estacion_pkey</code>. La igualdad con <code>id_estacion</code> siguió en <code>Index Cond</code> y el tipo marítimo quedó en <code>Filter</code>. El cruce de precios también estimó 34 filas y produjo 11.032. El plan siguió partiendo de los precios. La diferencia de 0,898 ms no se atribuye al índice por tipo.</p>
+      <p class="sources"><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/evidencias/actividad2-consulta05-indice-tipo.txt">Plan completo</a><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/sql/05-consulta.sql">SQL de la prueba</a></p>
+      </article><article class="case" id="consulta-5b">
+      <header><div><h3>Consulta 5. Gasolina 95 E5 más cara en estaciones marítimas</h3><p class='attempt'>Prueba B · Índice parcial por estación</p></div><span class="status used">Índice utilizado</span></header>
+      <p class="index"><strong>Índice probado</strong><br><code>idx_estacion_maritima_id</code><br><code>estacion (id_estacion) WHERE tipo_estacion = &#x27;maritima&#x27;</code></p>
+      <p><strong>Por qué probarlo.</strong> El plan ya llegaba a la tabla con un ID de estación. El índice parcial permite buscar ese ID dentro del conjunto marítimo.</p>
+      <div class="comparison"><div class="plan"><div class="plan-heading"><h4>Antes</h4><span>18,807 ms</span></div><pre><code>-&gt;  Index Scan using estacion_pkey on estacion e  (cost=0.29..0.33 rows=1 width=39) (actual time=0.001..0.001 rows=0 loops=11032)
+      Index Cond: (id_estacion = p.id_estacion)
+      Filter: (tipo_estacion = &#x27;maritima&#x27;::text)
+      Rows Removed by Filter: 1
+      Buffers: shared hit=33096</code></pre></div><div class="plan"><div class="plan-heading"><h4>Con el índice creado</h4><span>13,465 ms</span></div><pre><code>-&gt;  Index Scan using idx_estacion_maritima_id on estacion e  (cost=0.14..0.19 rows=1 width=39) (actual time=0.000..0.000 rows=0 loops=11032)
+      Index Cond: (id_estacion = p.id_estacion)
+      Buffers: shared hit=11117 read=1</code></pre></div></div>
+      <p class="finding used"><strong>Resultado.</strong> Se mantuvieron las 11.032 búsquedas, con 33.096 frente a 11.118 accesos a bloques en ese tramo. Cuando el ID quedaba fuera del índice parcial, el plan podía descartar el precio sin recuperar la estación. Se conservaron las dos filas empatadas de Alicante y Granada, a 1,852 €/l.</p>
+      <p class="sources"><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/evidencias/actividad2-consulta05-indice-parcial.txt">Plan completo</a><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/sql/05-consulta.sql">SQL de la prueba</a></p>
+      </article></section>
+<section id="aplicacion"><h2>3. Consulta adicional para la aplicación</h2><article class="case" id="consulta-6">
+      <header><div><h3>Consulta 6. Buscador por presupuesto</h3></div><span class="status used">Índice utilizado</span></header>
+      <p class="index"><strong>Índice probado</strong><br><code>idx_precio_carburante_importe_eur</code><br><code>precio (id_tipo_carburante, importe, id_estacion) WHERE unidad = &#x27;EUR/l&#x27;</code></p>
+      <p><strong>Por qué probarlo.</strong> El conductor elige Gasolina 95 E5 y un máximo de 1,30 €/l. La consulta muestra las diez estaciones terrestres más baratas de la carga. El índice empieza por carburante, sigue por importe y usa el identificador de estación para ordenar los empates.</p>
+      <div class="comparison"><div class="plan"><div class="plan-heading"><h4>Antes</h4><span>7,278 ms</span></div><pre><code>-&gt;  Sort  (cost=1703.65..1704.71 rows=425 width=55) (actual time=7.220..7.222 rows=10 loops=1)
+      Sort Key: p.importe, p.id_estacion
+      Sort Method: top-N heapsort  Memory: 26kB
+      Buffers: shared hit=629
+…
+-&gt;  Seq Scan on precio p  (cost=0.00..1131.81 rows=430 width=16) (actual time=0.065..3.329 rows=636 loops=1)
+      Filter: ((importe &lt;= 1.30) AND (id_tipo_carburante = $0) AND (unidad = &#x27;EUR/l&#x27;::text))
+      Rows Removed by Filter: 43296</code></pre></div><div class="plan"><div class="plan-heading"><h4>Con el índice creado</h4><span>0,078 ms</span></div><pre><code>-&gt;  Index Scan using idx_precio_carburante_importe_eur on precio p  (cost=0.29..1080.25 rows=430 width=16) (actual time=0.029..0.035 rows=10 loops=1)
+      Index Cond: ((id_tipo_carburante = $0) AND (importe &lt;= 1.30))
+      Buffers: shared hit=10 read=2
+-&gt;  Index Scan using estacion_pkey on estacion e  (cost=0.29..2.83 rows=1 width=43) (actual time=0.002..0.002 rows=1 loops=10)
+      Index Cond: (id_estacion = p.id_estacion)
+      Filter: (tipo_estacion = &#x27;terrestre&#x27;::text)</code></pre></div></div>
+      <p class="finding used"><strong>Resultado.</strong> Antes se examinaron los 43.932 precios y se ordenaron los 627 candidatos con <code>top-N heapsort</code>. Con el índice desapareció <code>Sort</code>. El plan leyó los precios en orden y paró tras diez búsquedas de estación. Pasó de 629 a 42 accesos a bloques compartidos y devolvió diez filas. La primera fue Ingenio, a 0,963 €/l en la carga histórica.</p>
+      <p class="sources"><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/evidencias/actividad2-consulta06-indice-presupuesto.txt">Plan completo</a><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/sql/06-consulta.sql">SQL de la prueba</a></p>
+      </article></section>
+<section id="capturas"><h2>Capturas originales de iTerm</h2><details><summary>Índices iniciales</summary><figure><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/evidencias/capturas/01-indices-iniciales.png"><img loading="lazy" src="https://raw.githubusercontent.com/manueld79/tfu-bbdd-actividad1/main/actividad2/evidencias/capturas/01-indices-iniciales.png" alt="Índices iniciales"></a><figcaption>Captura guardada el 5 de diciembre. La salida de pg_indexes muestra 11 filas.</figcaption></figure></details><details><summary>Madrid, primera ejecución</summary><figure><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/evidencias/capturas/02-madrid-plan-inicial.png"><img loading="lazy" src="https://raw.githubusercontent.com/manueld79/tfu-bbdd-actividad1/main/actividad2/evidencias/capturas/02-madrid-plan-inicial.png" alt="Madrid, primera ejecución"></a><figcaption>Captura guardada el 6 de diciembre. El primer plan tardó 11,281 ms. La pareja de comparación posterior empieza en 6,135 ms.</figcaption></figure></details><details><summary>Albacete, primera ejecución</summary><figure><a href="https://github.com/manueld79/tfu-bbdd-actividad1/blob/main/actividad2/evidencias/capturas/03-albacete-plan-original.png"><img loading="lazy" src="https://raw.githubusercontent.com/manueld79/tfu-bbdd-actividad1/main/actividad2/evidencias/capturas/03-albacete-plan-original.png" alt="Albacete, primera ejecución"></a><figcaption>Captura guardada el 6 de diciembre. El plan original tardó 30,671 ms. Cada intento posterior tiene su propia medida de referencia.</figcaption></figure></details></section>
+<section id="reproducir"><h2>Cómo reproducir las pruebas</h2><p>Desde la raíz del repositorio, ejecutar <code>bash demo_videomemoria.sh --pausa 0</code> para crear una base de demostración, aplicar el esquema y cargar los Excel. Cuando <code>read -r base</code> espere la entrada, pegar el nombre que aparece en «Base de demostración» y pulsar Intro. El archivo <code>00-indices-iniciales.sql</code> muestra el inventario. Los archivos <code>01-consulta.sql</code> a <code>06-consulta.sql</code> muestran los planes y el resultado de cada consulta.</p><pre class="command"><code>read -r base
+docker compose exec -T db psql -X -U laboratorio -d &quot;$base&quot; -f - \
+  &lt; actividad2/sql/03-consulta.sql</code></pre></section>
+</main></body></html>

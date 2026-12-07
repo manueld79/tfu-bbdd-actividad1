@@ -1,0 +1,67 @@
+=== ANTES DEL INDICE ===
+                                                                   QUERY PLAN                                                                    
+-------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=539.25..539.25 rows=1 width=29) (actual time=1.867..1.869 rows=1 loops=1)
+   Buffers: shared hit=291
+   ->  Sort  (cost=539.25..539.59 rows=136 width=29) (actual time=1.866..1.867 rows=2 loops=1)
+         Sort Key: (count(*)) DESC
+         Sort Method: quicksort  Memory: 28kB
+         Buffers: shared hit=291
+         ->  GroupAggregate  (cost=536.19..538.57 rows=136 width=29) (actual time=1.816..1.844 rows=60 loops=1)
+               Group Key: emp.id_empresa
+               Buffers: shared hit=288
+               ->  Sort  (cost=536.19..536.53 rows=136 width=21) (actual time=1.813..1.821 rows=132 loops=1)
+                     Sort Key: emp.id_empresa
+                     Sort Method: quicksort  Memory: 30kB
+                     Buffers: shared hit=288
+                     ->  Hash Join  (cost=120.40..531.37 rows=136 width=21) (actual time=1.741..1.780 rows=132 loops=1)
+                           Hash Cond: (e.id_empresa = emp.id_empresa)
+                           Buffers: shared hit=285
+                           ->  Seq Scan on estacion e  (cost=0.00..410.61 rows=136 width=4) (actual time=0.824..0.842 rows=136 loops=1)
+                                 Filter: (tipo_estacion = 'maritima'::text)
+                                 Rows Removed by Filter: 12073
+                                 Buffers: shared hit=258
+                           ->  Hash  (cost=68.51..68.51 rows=4151 width=21) (actual time=0.889..0.890 rows=4151 loops=1)
+                                 Buckets: 8192  Batches: 1  Memory Usage: 287kB
+                                 Buffers: shared hit=27
+                                 ->  Seq Scan on empresa emp  (cost=0.00..68.51 rows=4151 width=21) (actual time=0.005..0.349 rows=4151 loops=1)
+                                       Buffers: shared hit=27
+ Planning:
+   Buffers: shared hit=179
+ Planning Time: 0.400 ms
+ Execution Time: 1.929 ms
+(29 rows)
+
+BEGIN
+CREATE INDEX
+=== CON EL INDICE PARCIAL ===
+                                                                                 QUERY PLAN                                                                                 
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=133.66..133.66 rows=1 width=29) (actual time=0.927..0.929 rows=1 loops=1)
+   Buffers: shared hit=28 read=1
+   ->  Sort  (cost=133.66..134.00 rows=136 width=29) (actual time=0.926..0.927 rows=2 loops=1)
+         Sort Key: (count(*)) DESC
+         Sort Method: quicksort  Memory: 28kB
+         Buffers: shared hit=28 read=1
+         ->  HashAggregate  (cost=131.62..132.98 rows=136 width=29) (actual time=0.907..0.915 rows=60 loops=1)
+               Group Key: emp.id_empresa
+               Batches: 1  Memory Usage: 40kB
+               Buffers: shared hit=28 read=1
+               ->  Hash Join  (cost=120.54..130.94 rows=136 width=21) (actual time=0.858..0.888 rows=132 loops=1)
+                     Hash Cond: (e.id_empresa = emp.id_empresa)
+                     Buffers: shared hit=28 read=1
+                     ->  Index Only Scan using idx_estacion_maritima_empresa on estacion e  (cost=0.14..10.18 rows=136 width=4) (actual time=0.019..0.028 rows=136 loops=1)
+                           Heap Fetches: 0
+                           Buffers: shared hit=1 read=1
+                     ->  Hash  (cost=68.51..68.51 rows=4151 width=21) (actual time=0.835..0.835 rows=4151 loops=1)
+                           Buckets: 8192  Batches: 1  Memory Usage: 287kB
+                           Buffers: shared hit=27
+                           ->  Seq Scan on empresa emp  (cost=0.00..68.51 rows=4151 width=21) (actual time=0.003..0.324 rows=4151 loops=1)
+                                 Buffers: shared hit=27
+ Planning:
+   Buffers: shared hit=19 read=1
+ Planning Time: 0.218 ms
+ Execution Time: 0.960 ms
+(25 rows)
+
+ROLLBACK

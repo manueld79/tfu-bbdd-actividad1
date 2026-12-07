@@ -1,0 +1,105 @@
+=== ANTES DEL INDICE ===
+                                                                                          QUERY PLAN                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1051.48..1051.48 rows=1 width=78) (actual time=19.055..19.059 rows=2 loops=1)
+   Buffers: shared hit=34033 read=24
+   ->  Sort  (cost=1051.48..1051.48 rows=1 width=78) (actual time=19.053..19.056 rows=3 loops=1)
+         Sort Key: p.importe DESC
+         Sort Method: quicksort  Memory: 34kB
+         Buffers: shared hit=34033 read=24
+         ->  Nested Loop Left Join  (cost=9.03..1051.47 rows=1 width=78) (actual time=17.750..19.001 rows=86 loops=1)
+               Buffers: shared hit=34030 read=24
+               ->  Nested Loop  (cost=8.75..1049.96 rows=1 width=65) (actual time=17.737..18.863 rows=86 loops=1)
+                     Join Filter: (m.id_provincia = pr.id_provincia)
+                     Rows Removed by Join Filter: 1764
+                     Buffers: shared hit=33781 read=24
+                     ->  Nested Loop  (cost=8.75..1047.79 rows=1 width=60) (actual time=17.730..18.541 rows=86 loops=1)
+                           Buffers: shared hit=33695 read=24
+                           ->  Nested Loop  (cost=8.47..1046.46 rows=1 width=47) (actual time=17.694..17.849 rows=86 loops=1)
+                                 Buffers: shared hit=33461
+                                 ->  Hash Join  (cost=8.18..1035.17 rows=34 width=16) (actual time=0.032..8.278 rows=11032 loops=1)
+                                       Hash Cond: (p.id_tipo_carburante = c.id_tipo_carburante)
+                                       Buffers: shared hit=365
+                                       ->  Seq Scan on precio p  (cost=0.00..912.15 rows=43605 width=20) (actual time=0.003..4.612 rows=43604 loops=1)
+                                             Filter: (unidad = 'EUR/l'::text)
+                                             Rows Removed by Filter: 328
+                                             Buffers: shared hit=363
+                                       ->  Hash  (cost=8.17..8.17 rows=1 width=4) (actual time=0.019..0.020 rows=1 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                             Buffers: shared hit=2
+                                             ->  Index Scan using tipo_carburante_nombre_key on tipo_carburante c  (cost=0.15..8.17 rows=1 width=4) (actual time=0.016..0.017 rows=1 loops=1)
+                                                   Index Cond: (nombre = 'Gasolina 95 E5'::text)
+                                                   Buffers: shared hit=2
+                                 ->  Index Scan using estacion_pkey on estacion e  (cost=0.29..0.33 rows=1 width=39) (actual time=0.001..0.001 rows=0 loops=11032)
+                                       Index Cond: (id_estacion = p.id_estacion)
+                                       Filter: (tipo_estacion = 'maritima'::text)
+                                       Rows Removed by Filter: 1
+                                       Buffers: shared hit=33096
+                           ->  Index Scan using municipio_pkey on municipio m  (cost=0.28..1.33 rows=1 width=21) (actual time=0.008..0.008 rows=1 loops=86)
+                                 Index Cond: (id_municipio = e.id_municipio)
+                                 Buffers: shared hit=234 read=24
+                     ->  Seq Scan on provincia pr  (cost=0.00..1.52 rows=52 width=13) (actual time=0.001..0.002 rows=22 loops=86)
+                           Buffers: shared hit=86
+               ->  Index Scan using empresa_pkey on empresa emp  (cost=0.28..1.51 rows=1 width=21) (actual time=0.001..0.001 rows=1 loops=86)
+                     Index Cond: (id_empresa = e.id_empresa)
+                     Buffers: shared hit=249
+ Planning:
+   Buffers: shared hit=468
+ Planning Time: 1.348 ms
+ Execution Time: 19.138 ms
+(46 rows)
+
+BEGIN
+CREATE INDEX
+=== CON EL INDICE ===
+                                                                                          QUERY PLAN                                                                                          
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1051.48..1051.48 rows=1 width=78) (actual time=18.201..18.205 rows=2 loops=1)
+   Buffers: shared hit=34054
+   ->  Sort  (cost=1051.48..1051.48 rows=1 width=78) (actual time=18.200..18.202 rows=3 loops=1)
+         Sort Key: p.importe DESC
+         Sort Method: quicksort  Memory: 34kB
+         Buffers: shared hit=34054
+         ->  Nested Loop Left Join  (cost=9.03..1051.47 rows=1 width=78) (actual time=17.549..18.169 rows=86 loops=1)
+               Buffers: shared hit=34054
+               ->  Nested Loop  (cost=8.75..1049.96 rows=1 width=65) (actual time=17.543..18.063 rows=86 loops=1)
+                     Join Filter: (m.id_provincia = pr.id_provincia)
+                     Rows Removed by Join Filter: 1764
+                     Buffers: shared hit=33805
+                     ->  Nested Loop  (cost=8.75..1047.79 rows=1 width=60) (actual time=17.535..17.766 rows=86 loops=1)
+                           Buffers: shared hit=33719
+                           ->  Nested Loop  (cost=8.47..1046.46 rows=1 width=47) (actual time=17.516..17.646 rows=86 loops=1)
+                                 Buffers: shared hit=33461
+                                 ->  Hash Join  (cost=8.18..1035.17 rows=34 width=16) (actual time=0.018..8.148 rows=11032 loops=1)
+                                       Hash Cond: (p.id_tipo_carburante = c.id_tipo_carburante)
+                                       Buffers: shared hit=365
+                                       ->  Seq Scan on precio p  (cost=0.00..912.15 rows=43605 width=20) (actual time=0.006..4.464 rows=43604 loops=1)
+                                             Filter: (unidad = 'EUR/l'::text)
+                                             Rows Removed by Filter: 328
+                                             Buffers: shared hit=363
+                                       ->  Hash  (cost=8.17..8.17 rows=1 width=4) (actual time=0.009..0.009 rows=1 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                             Buffers: shared hit=2
+                                             ->  Index Scan using tipo_carburante_nombre_key on tipo_carburante c  (cost=0.15..8.17 rows=1 width=4) (actual time=0.007..0.007 rows=1 loops=1)
+                                                   Index Cond: (nombre = 'Gasolina 95 E5'::text)
+                                                   Buffers: shared hit=2
+                                 ->  Index Scan using estacion_pkey on estacion e  (cost=0.29..0.33 rows=1 width=39) (actual time=0.001..0.001 rows=0 loops=11032)
+                                       Index Cond: (id_estacion = p.id_estacion)
+                                       Filter: (tipo_estacion = 'maritima'::text)
+                                       Rows Removed by Filter: 1
+                                       Buffers: shared hit=33096
+                           ->  Index Scan using municipio_pkey on municipio m  (cost=0.28..1.33 rows=1 width=21) (actual time=0.001..0.001 rows=1 loops=86)
+                                 Index Cond: (id_municipio = e.id_municipio)
+                                 Buffers: shared hit=258
+                     ->  Seq Scan on provincia pr  (cost=0.00..1.52 rows=52 width=13) (actual time=0.001..0.002 rows=22 loops=86)
+                           Buffers: shared hit=86
+               ->  Index Scan using empresa_pkey on empresa emp  (cost=0.28..1.51 rows=1 width=21) (actual time=0.001..0.001 rows=1 loops=86)
+                     Index Cond: (id_empresa = e.id_empresa)
+                     Buffers: shared hit=249
+ Planning:
+   Buffers: shared hit=54 read=1
+ Planning Time: 0.875 ms
+ Execution Time: 18.240 ms
+(46 rows)
+
+ROLLBACK

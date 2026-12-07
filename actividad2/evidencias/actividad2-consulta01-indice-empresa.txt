@@ -1,0 +1,64 @@
+=== ANTES DEL INDICE ===
+                                                                QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=685.37..685.37 rows=1 width=29) (actual time=7.175..7.178 rows=1 loops=1)
+   Buffers: shared hit=287 read=1
+   ->  Sort  (cost=685.37..695.74 rows=4151 width=29) (actual time=7.174..7.175 rows=2 loops=1)
+         Sort Key: (count(*)) DESC
+         Sort Method: quicksort  Memory: 436kB
+         Buffers: shared hit=287 read=1
+         ->  HashAggregate  (cost=623.10..664.61 rows=4151 width=29) (actual time=6.023..6.481 rows=4106 loops=1)
+               Group Key: emp.id_empresa
+               Batches: 1  Memory Usage: 721kB
+               Buffers: shared hit=284 read=1
+               ->  Hash Join  (cost=120.40..562.74 rows=12073 width=21) (actual time=0.969..4.300 rows=12073 loops=1)
+                     Hash Cond: (e.id_empresa = emp.id_empresa)
+                     Buffers: shared hit=284 read=1
+                     ->  Seq Scan on estacion e  (cost=0.00..410.61 rows=12073 width=4) (actual time=0.009..1.384 rows=12073 loops=1)
+                           Filter: (tipo_estacion = 'terrestre'::text)
+                           Rows Removed by Filter: 136
+                           Buffers: shared hit=258
+                     ->  Hash  (cost=68.51..68.51 rows=4151 width=21) (actual time=0.931..0.931 rows=4151 loops=1)
+                           Buckets: 8192  Batches: 1  Memory Usage: 287kB
+                           Buffers: shared hit=26 read=1
+                           ->  Seq Scan on empresa emp  (cost=0.00..68.51 rows=4151 width=21) (actual time=0.006..0.391 rows=4151 loops=1)
+                                 Buffers: shared hit=26 read=1
+ Planning:
+   Buffers: shared hit=179 dirtied=2
+ Planning Time: 0.494 ms
+ Execution Time: 7.420 ms
+(26 rows)
+
+BEGIN
+CREATE INDEX
+=== CON EL INDICE PARCIAL ===
+                                                                                    QUERY PLAN                                                                                    
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=540.13..540.14 rows=1 width=29) (actual time=6.196..6.198 rows=1 loops=1)
+   Buffers: shared hit=28 read=20
+   ->  Sort  (cost=540.13..550.51 rows=4151 width=29) (actual time=6.194..6.196 rows=2 loops=1)
+         Sort Key: (count(*)) DESC
+         Sort Method: quicksort  Memory: 436kB
+         Buffers: shared hit=28 read=20
+         ->  HashAggregate  (cost=477.87..519.38 rows=4151 width=29) (actual time=5.093..5.540 rows=4106 loops=1)
+               Group Key: emp.id_empresa
+               Batches: 1  Memory Usage: 721kB
+               Buffers: shared hit=28 read=20
+               ->  Hash Join  (cost=120.68..417.50 rows=12073 width=21) (actual time=0.893..3.530 rows=12073 loops=1)
+                     Hash Cond: (e.id_empresa = emp.id_empresa)
+                     Buffers: shared hit=28 read=20
+                     ->  Index Only Scan using idx_estacion_terrestre_empresa on estacion e  (cost=0.29..265.38 rows=12073 width=4) (actual time=0.019..0.945 rows=12073 loops=1)
+                           Heap Fetches: 0
+                           Buffers: shared hit=1 read=20
+                     ->  Hash  (cost=68.51..68.51 rows=4151 width=21) (actual time=0.871..0.871 rows=4151 loops=1)
+                           Buckets: 8192  Batches: 1  Memory Usage: 287kB
+                           Buffers: shared hit=27
+                           ->  Seq Scan on empresa emp  (cost=0.00..68.51 rows=4151 width=21) (actual time=0.003..0.327 rows=4151 loops=1)
+                                 Buffers: shared hit=27
+ Planning:
+   Buffers: shared hit=19 read=1
+ Planning Time: 0.171 ms
+ Execution Time: 6.269 ms
+(25 rows)
+
+ROLLBACK

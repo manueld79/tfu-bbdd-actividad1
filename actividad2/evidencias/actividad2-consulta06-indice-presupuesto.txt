@@ -1,0 +1,75 @@
+=== ANTES DEL INDICE ===
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1711.82..1711.84 rows=10 width=55) (actual time=7.222..7.224 rows=10 loops=1)
+   Buffers: shared hit=629
+   InitPlan 1 (returns $0)
+     ->  Index Scan using tipo_carburante_nombre_key on tipo_carburante  (cost=0.15..8.17 rows=1 width=4) (actual time=0.014..0.015 rows=1 loops=1)
+           Index Cond: (nombre = 'Gasolina 95 E5'::text)
+           Buffers: shared hit=2
+   ->  Sort  (cost=1703.65..1704.71 rows=425 width=55) (actual time=7.220..7.222 rows=10 loops=1)
+         Sort Key: p.importe, p.id_estacion
+         Sort Method: top-N heapsort  Memory: 26kB
+         Buffers: shared hit=629
+         ->  Hash Join  (cost=561.52..1694.46 rows=425 width=55) (actual time=3.687..7.067 rows=627 loops=1)
+               Hash Cond: (p.id_estacion = e.id_estacion)
+               Buffers: shared hit=623
+               ->  Seq Scan on precio p  (cost=0.00..1131.81 rows=430 width=16) (actual time=0.065..3.329 rows=636 loops=1)
+                     Filter: ((importe <= 1.30) AND (id_tipo_carburante = $0) AND (unidad = 'EUR/l'::text))
+                     Rows Removed by Filter: 43296
+                     Buffers: shared hit=365
+               ->  Hash  (cost=410.61..410.61 rows=12073 width=43) (actual time=3.575..3.576 rows=12073 loops=1)
+                     Buckets: 16384  Batches: 1  Memory Usage: 1037kB
+                     Buffers: shared hit=258
+                     ->  Seq Scan on estacion e  (cost=0.00..410.61 rows=12073 width=43) (actual time=0.002..1.709 rows=12073 loops=1)
+                           Filter: (tipo_estacion = 'terrestre'::text)
+                           Rows Removed by Filter: 136
+                           Buffers: shared hit=258
+ Planning:
+   Buffers: shared hit=249
+ Planning Time: 0.552 ms
+ Execution Time: 7.278 ms
+(28 rows)
+
+BEGIN
+CREATE INDEX
+=== CON EL INDICE ===
+                                                                          QUERY PLAN                                                                           
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=8.74..62.74 rows=10 width=55) (actual time=0.040..0.062 rows=10 loops=1)
+   Buffers: shared hit=40 read=2
+   InitPlan 1 (returns $0)
+     ->  Index Scan using tipo_carburante_nombre_key on tipo_carburante  (cost=0.15..8.17 rows=1 width=4) (actual time=0.007..0.007 rows=1 loops=1)
+           Index Cond: (nombre = 'Gasolina 95 E5'::text)
+           Buffers: shared hit=2
+   ->  Nested Loop  (cost=0.57..2295.40 rows=425 width=55) (actual time=0.039..0.060 rows=10 loops=1)
+         Buffers: shared hit=40 read=2
+         ->  Index Scan using idx_precio_carburante_importe_eur on precio p  (cost=0.29..1080.25 rows=430 width=16) (actual time=0.029..0.035 rows=10 loops=1)
+               Index Cond: ((id_tipo_carburante = $0) AND (importe <= 1.30))
+               Buffers: shared hit=10 read=2
+         ->  Index Scan using estacion_pkey on estacion e  (cost=0.29..2.83 rows=1 width=43) (actual time=0.002..0.002 rows=1 loops=10)
+               Index Cond: (id_estacion = p.id_estacion)
+               Filter: (tipo_estacion = 'terrestre'::text)
+               Buffers: shared hit=30
+ Planning:
+   Buffers: shared hit=19 read=1
+ Planning Time: 0.245 ms
+ Execution Time: 0.078 ms
+(19 rows)
+
+ROLLBACK
+=== RESULTADO DE LA CONSULTA ===
+          localidad           |                     direccion                      | importe  | unidad 
+------------------------------+----------------------------------------------------+----------+--------
+ INGENIO                      | CALLE ANTONIO BENITEZ GALINDO, 99                  | 0.963000 | EUR/l
+ PALMAS DE GRAN CANARIA (LAS) | CALLE EUFEMIANO FUENTES CABRERA, 10                | 0.965000 | EUR/l
+ PALMAS DE GRAN CANARIA (LAS) | CALLE LUIS SAAVEDRA MIRANDA, 59                    | 0.965000 | EUR/l
+ CARRIZAL                     | CALLE ISORA 2, ESQUINA LOS MOCANES 10, 2           | 0.970000 | EUR/l
+ PALMAS DE GRAN CANARIA (LAS) | CALLE EUFEMIANO FUENTES CABRERA, 35                | 0.975000 | EUR/l
+ INGENIO                      | CALLE ÁFRICA, 4                                    | 0.985000 | EUR/l
+ CARRIZAL                     | AVENIDA CARLOS V, 109                              | 0.985000 | EUR/l
+ SANTA CRUZ DE TENERIFE       | CALLE SUBIDA AL MAYORAZGO, 7                       | 0.985000 | EUR/l
+ ARAFO                        | CALLE CAMINO LA MOLINETA POLÍGONO EL CARRETÓN, S/N | 0.989000 | EUR/l
+ CUESTA, LA                   | CARRETERA SUR (CUESTA-TACO) KM. 2                  | 0.989000 | EUR/l
+(10 rows)
+

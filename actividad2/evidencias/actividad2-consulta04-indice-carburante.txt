@@ -1,0 +1,96 @@
+=== ANTES DEL INDICE ===
+                                                                                                                                                                                                                                                                                                                     QUERY PLAN                                                                                                                                                                                                                                                                                                                      
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1055.96..1056.04 rows=1 width=137) (actual time=28.813..28.818 rows=1 loops=1)
+   Buffers: shared hit=35954
+   ->  Result  (cost=1055.96..1056.79 rows=11 width=137) (actual time=28.811..28.815 rows=2 loops=1)
+         Buffers: shared hit=35954
+         ->  Sort  (cost=1055.96..1055.99 rows=11 width=105) (actual time=28.800..28.802 rows=2 loops=1)
+               Sort Key: p.importe
+               Sort Method: quicksort  Memory: 29kB
+               Buffers: shared hit=35954
+               ->  Nested Loop Left Join  (cost=9.03..1055.91 rows=11 width=105) (actual time=0.069..28.766 rows=41 loops=1)
+                     Buffers: shared hit=35951
+                     ->  Nested Loop  (cost=8.75..1052.16 rows=11 width=92) (actual time=0.061..28.683 rows=41 loops=1)
+                           Buffers: shared hit=35828
+                           ->  Nested Loop  (cost=8.47..1048.50 rows=11 width=83) (actual time=0.055..28.642 rows=41 loops=1)
+                                 Buffers: shared hit=35705
+                                 ->  Hash Join  (cost=8.18..1035.17 rows=34 width=16) (actual time=0.035..8.826 rows=11780 loops=1)
+                                       Hash Cond: (p.id_tipo_carburante = c.id_tipo_carburante)
+                                       Buffers: shared hit=365
+                                       ->  Seq Scan on precio p  (cost=0.00..912.15 rows=43605 width=20) (actual time=0.008..4.884 rows=43604 loops=1)
+                                             Filter: (unidad = 'EUR/l'::text)
+                                             Rows Removed by Filter: 328
+                                             Buffers: shared hit=363
+                                       ->  Hash  (cost=8.17..8.17 rows=1 width=4) (actual time=0.019..0.019 rows=1 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                             Buffers: shared hit=2
+                                             ->  Index Scan using tipo_carburante_nombre_key on tipo_carburante c  (cost=0.15..8.17 rows=1 width=4) (actual time=0.016..0.017 rows=1 loops=1)
+                                                   Index Cond: (nombre = 'Gasóleo A'::text)
+                                                   Buffers: shared hit=2
+                                 ->  Index Scan using estacion_pkey on estacion e  (cost=0.29..0.39 rows=1 width=75) (actual time=0.002..0.002 rows=0 loops=11780)
+                                       Index Cond: (id_estacion = p.id_estacion)
+                                       Filter: ((latitud IS NOT NULL) AND (longitud IS NOT NULL) AND (tipo_estacion = 'terrestre'::text) AND (('12742'::double precision * asin(sqrt(LEAST('1'::double precision, GREATEST('0'::double precision, (power(sin((radians(((latitud)::double precision - '38.9943'::double precision)) / '2'::double precision)), '2'::double precision) + (('0.7772085647745335'::double precision * cos(radians((latitud)::double precision))) * power(sin((radians(((longitud)::double precision - '-1.8585'::double precision)) / '2'::double precision)), '2'::double precision)))))))) <= '10'::double precision))
+                                       Rows Removed by Filter: 1
+                                       Buffers: shared hit=35340
+                           ->  Index Scan using municipio_pkey on municipio m  (cost=0.28..0.33 rows=1 width=17) (actual time=0.001..0.001 rows=1 loops=41)
+                                 Index Cond: (id_municipio = e.id_municipio)
+                                 Buffers: shared hit=123
+                     ->  Index Scan using empresa_pkey on empresa emp  (cost=0.28..0.34 rows=1 width=21) (actual time=0.002..0.002 rows=1 loops=41)
+                           Index Cond: (id_empresa = e.id_empresa)
+                           Buffers: shared hit=123
+ Planning:
+   Buffers: shared hit=424 dirtied=2
+ Planning Time: 1.129 ms
+ Execution Time: 28.919 ms
+(42 rows)
+
+BEGIN
+CREATE INDEX
+=== CON EL INDICE ===
+                                                                                                                                                                                                                                                                                                                     QUERY PLAN                                                                                                                                                                                                                                                                                                                      
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=489.16..489.23 rows=1 width=137) (actual time=22.916..22.921 rows=1 loops=1)
+   Buffers: shared hit=35951 read=47
+   ->  Result  (cost=489.16..489.98 rows=11 width=137) (actual time=22.915..22.918 rows=2 loops=1)
+         Buffers: shared hit=35951 read=47
+         ->  Sort  (cost=489.16..489.18 rows=11 width=105) (actual time=22.899..22.901 rows=2 loops=1)
+               Sort Key: p.importe
+               Sort Method: quicksort  Memory: 29kB
+               Buffers: shared hit=35951 read=47
+               ->  Nested Loop Left Join  (cost=48.65..489.10 rows=11 width=105) (actual time=0.647..22.874 rows=41 loops=1)
+                     Buffers: shared hit=35951 read=47
+                     ->  Nested Loop  (cost=48.37..485.35 rows=11 width=92) (actual time=0.625..22.795 rows=41 loops=1)
+                           Buffers: shared hit=35828 read=47
+                           ->  Nested Loop  (cost=48.09..481.70 rows=11 width=83) (actual time=0.619..22.755 rows=41 loops=1)
+                                 Buffers: shared hit=35705 read=47
+                                 ->  Nested Loop  (cost=47.80..468.37 rows=34 width=16) (actual time=0.600..3.492 rows=11780 loops=1)
+                                       Buffers: shared hit=365 read=47
+                                       ->  Index Scan using tipo_carburante_nombre_key on tipo_carburante c  (cost=0.15..8.17 rows=1 width=4) (actual time=0.009..0.010 rows=1 loops=1)
+                                             Index Cond: (nombre = 'Gasóleo A'::text)
+                                             Buffers: shared hit=2
+                                       ->  Bitmap Heap Scan on precio p  (cost=47.65..440.38 rows=1982 width=20) (actual time=0.589..2.115 rows=11780 loops=1)
+                                             Recheck Cond: ((c.id_tipo_carburante = id_tipo_carburante) AND (unidad = 'EUR/l'::text))
+                                             Heap Blocks: exact=363
+                                             Buffers: shared hit=363 read=47
+                                             ->  Bitmap Index Scan on idx_precio_carburante_eur  (cost=0.00..47.16 rows=1982 width=0) (actual time=0.547..0.547 rows=11780 loops=1)
+                                                   Index Cond: (id_tipo_carburante = c.id_tipo_carburante)
+                                                   Buffers: shared read=47
+                                 ->  Index Scan using estacion_pkey on estacion e  (cost=0.29..0.39 rows=1 width=75) (actual time=0.001..0.001 rows=0 loops=11780)
+                                       Index Cond: (id_estacion = p.id_estacion)
+                                       Filter: ((latitud IS NOT NULL) AND (longitud IS NOT NULL) AND (tipo_estacion = 'terrestre'::text) AND (('12742'::double precision * asin(sqrt(LEAST('1'::double precision, GREATEST('0'::double precision, (power(sin((radians(((latitud)::double precision - '38.9943'::double precision)) / '2'::double precision)), '2'::double precision) + (('0.7772085647745335'::double precision * cos(radians((latitud)::double precision))) * power(sin((radians(((longitud)::double precision - '-1.8585'::double precision)) / '2'::double precision)), '2'::double precision)))))))) <= '10'::double precision))
+                                       Rows Removed by Filter: 1
+                                       Buffers: shared hit=35340
+                           ->  Index Scan using municipio_pkey on municipio m  (cost=0.28..0.33 rows=1 width=17) (actual time=0.001..0.001 rows=1 loops=41)
+                                 Index Cond: (id_municipio = e.id_municipio)
+                                 Buffers: shared hit=123
+                     ->  Index Scan using empresa_pkey on empresa emp  (cost=0.28..0.34 rows=1 width=21) (actual time=0.002..0.002 rows=1 loops=41)
+                           Index Cond: (id_empresa = e.id_empresa)
+                           Buffers: shared hit=123
+ Planning:
+   Buffers: shared hit=31 read=1
+ Planning Time: 0.778 ms
+ Execution Time: 22.973 ms
+(41 rows)
+
+ROLLBACK
