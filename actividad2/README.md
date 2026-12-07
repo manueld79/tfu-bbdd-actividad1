@@ -4,6 +4,10 @@ Bases de Datos Avanzadas · PostgreSQL 16
 
 [SQL de las pruebas](sql/) · [Planes y capturas](evidencias/)
 
+## Videomemoria
+
+[Ver la videomemoria de la Actividad 2 en YouTube (6:42)](https://youtu.be/EP_BVkyz4Yg). Incluye el esquema y la carga de partida, el inventario de índices, las comparaciones de planes y las dos consultas adicionales. El ZIP de entrega incluye además el MP4 `actividad2/Actividad-2-Indices-completa-sin-pausas-largas.mp4`.
+
 ## Base de partida y método
 
 Partí del esquema y los datos de la Actividad 1. La carga contiene 12.209 estaciones y 43.932 precios. En cada comparación usé la misma consulta en ambos planes, con un único índice candidato creado dentro de una transacción. Al acabar lo retiré con `ROLLBACK`.

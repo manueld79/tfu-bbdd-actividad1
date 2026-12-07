@@ -1,5 +1,7 @@
 # Actividad 1 · Base de datos de carburantes
 
+La continuación de este laboratorio está en [Actividad 2 · Índices en PostgreSQL](actividad2/README.md).
+
 Esta práctica almacena en PostgreSQL las estaciones terrestres y marítimas de dos Excel del Ministerio incluidos en el material docente. Contiene el modelo, el DDL, un importador en Python y las cinco consultas del enunciado.
 
 PostgreSQL se ejecuta en Docker. Python se ejecuta en el ordenador mediante **uv**, que prepara Python 3.12 y las dependencias de `requirements.txt`.
